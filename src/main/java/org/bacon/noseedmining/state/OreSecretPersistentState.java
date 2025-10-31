@@ -25,9 +25,7 @@ import net.minecraft.world.StructureWorldAccess;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Loads and caches the world-specific secret that is mixed into ore generation RNG.
- */
+
 public final class OreSecretPersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("noseedmining");
     private static final String SECRET_KEY = "secret";
@@ -46,17 +44,13 @@ public final class OreSecretPersistentState {
         return this.secret;
     }
 
-    /**
-     * Ensures the world secret is loaded for the provided server world.
-     */
+
     public static OreSecretPersistentState get(ServerWorld world) {
         Path secretFile = getSecretFile(world);
         return CACHE.computeIfAbsent(secretFile, path -> load(world, path));
     }
 
-    /**
-     * Mixes the stored secret into the provided random instance used during ore generation.
-     */
+
     public static void mixRandom(StructureWorldAccess world, Random random, BlockPos origin) {
         ServerWorld serverWorld;
         try {
