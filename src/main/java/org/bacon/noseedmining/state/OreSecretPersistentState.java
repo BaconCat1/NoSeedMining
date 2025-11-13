@@ -64,7 +64,8 @@ public final class OreSecretPersistentState {
         long worldSeed = world.getSeed();
         long chunkSeed = ChunkPos.toLong(origin.getX() >> 4, origin.getZ() >> 4);
         int sectionY = origin.getY() >> 4;
-        long mixedSeed = mix(state.secret, worldSeed, chunkSeed, sectionY);
+        long originKey = origin.asLong();
+        long mixedSeed = mix(state.secret, worldSeed, chunkSeed, sectionY, originKey);
         random.setSeed(mixedSeed);
     }
 
@@ -123,16 +124,25 @@ public final class OreSecretPersistentState {
         return dataDirectory.resolve(SECRET_FILE_NAME);
     }
 
-    private static long mix(long secret, long worldSeed, long chunkSeed, int sectionY) {
+    private static long mix(long secret, long worldSeed, long chunkSeed, int sectionY, long originKey) {
         MessageDigest digest = DIGEST.get();
         digest.reset();
-        ByteBuffer buffer = ByteBuffer.allocate(Long.BYTES * 3 + Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        ByteBuffer buffer = ByteBuffer.allocate(Long.BYTES * 4 + Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN);
         buffer.putLong(secret);
         buffer.putLong(worldSeed);
         buffer.putLong(chunkSeed);
         buffer.putInt(sectionY);
+        buffer.putLong(originKey);
         byte[] hash = digest.digest(buffer.array());
-        return ByteBuffer.wrap(hash).order(ByteOrder.LITTLE_ENDIAN).getLong();
+        ByteBuffer hashBuffer = ByteBuffer.wrap(hash).order(ByteOrder.LITTLE_ENDIAN);
+        long mixed = hashBuffer.getLong();
+        if (mixed == 0L) {
+            mixed = hashBuffer.getLong();
+        }
+        if (mixed == 0L) {
+            mixed = 1L;
+        }
+        return mixed;
     }
 
     private static MessageDigest createDigest() {
